@@ -415,12 +415,12 @@ int main(void)
 #if defined(HOVERCAR_MASTER) && !defined(DEBUG_SERIAL_USART3)
       Hovercar_SendMotorCommand();
 #endif
-
-#ifdef VARIANT_HOVERCAR4WD_SLAVE
-      pwml = input1[inIdx].cmd;
-      pwmr = input2[inIdx].cmd;
 #endif
 
+#ifdef VARIANT_HOVERCAR4WD_SLAVE
+      pwml = input1[inIdx].raw;
+      pwmr = input2[inIdx].raw;
+      enable = 1;
 #endif
 
 #ifdef VARIANT_TRANSPOTTER
