@@ -163,8 +163,11 @@ static int lastDistance = 0;
 static uint16_t transpotter_counter = 0;
 #endif
 
+#ifndef VARIANT_HOVERCAR4WD_SLAVE
 static int16_t speed; // local variable for speed. -1000 to 1000
-#ifndef VARIANT_TRANSPOTTER
+#endif
+
+#if !defined(VARIANT_TRANSPOTTER) && !defined(VARIANT_HOVERCAR4WD_SLAVE)
 static int16_t steer;          // local variable for steering. -1000 to 1000
 static int16_t steerRateFixdt; // local fixed-point variable for steering rate limiter
 static int16_t speedRateFixdt; // local fixed-point variable for speed rate limiter
@@ -176,7 +179,9 @@ static uint32_t buzzerTimer_prev = 0;
 static uint32_t inactivity_timeout_counter;
 static MultipleTap MultipleTapBrake; // define multiple tap functionality for the Brake pedal
 
+#ifndef VARIANT_HOVERCAR4WD_SLAVE
 static uint16_t rate = RATE; // Adjustable rate to support multiple drive modes on startup
+#endif
 
 #ifdef MULTI_MODE_DRIVE
 static uint8_t drive_mode;
@@ -281,7 +286,7 @@ int main(void)
       readCommand();  // Read Command: input1[inIdx].cmd, input2[inIdx].cmd
       calcAvgSpeed(); // Calculate average measured speed: speedAvg, speedAvgAbs
 
-#ifndef VARIANT_TRANSPOTTER
+#if !defined(VARIANT_TRANSPOTTER) && !defined(VARIANT_HOVERCAR4WD_SLAVE)
       // ####### MOTOR ENABLING: Only if the initial input is very small (for SAFETY) #######
       if (enable == 0 && !rtY_Left.z_errCode && !rtY_Right.z_errCode &&
           ABS(input1[inIdx].cmd) < 50 && ABS(input2[inIdx].cmd) < 50)
@@ -353,7 +358,7 @@ int main(void)
         }
       }
 #endif
-
+#ifndef VARIANT_HOVERCAR4WD_SLAVE
       // ####### LOW-PASS FILTER #######
       rateLimiter16(input1[inIdx].cmd, rate, &steerRateFixdt);
       rateLimiter16(input2[inIdx].cmd, rate, &speedRateFixdt);
@@ -361,7 +366,7 @@ int main(void)
       filtLowPass32(speedRateFixdt >> 4, FILTER, &speedFixdt);
       steer = (int16_t)(steerFixdt >> 16); // convert fixed-point to integer
       speed = (int16_t)(speedFixdt >> 16); // convert fixed-point to integer
-
+#endif
 // ####### VARIANT_HOVERCAR #######
 #ifdef VARIANT_HOVERCAR
       if (inIdx == CONTROL_ADC)
@@ -386,12 +391,12 @@ int main(void)
       }
 #endif
 
-#if defined(TANK_STEERING) && !defined(VARIANT_HOVERCAR) && !defined(VARIANT_SKATEBOARD)
+#if defined(TANK_STEERING) && !defined(VARIANT_HOVERCAR) && !defined(VARIANT_SKATEBOARD) && !defined(VARIANT_HOVERCAR4WD_SLAVE)
       // Tank steering (no mixing)
       cmdL = steer;
       cmdR = speed;
 #else
-                                           // ####### MIXER #######
+      // ####### MIXER #######
       mixerFcn(speed << 4, steer << 4, &cmdR, &cmdL); // This function implements the equations above
 #endif
 
@@ -412,9 +417,8 @@ int main(void)
 #endif
 
 #ifdef VARIANT_HOVERCAR4WD_SLAVE
-      Hovercar_ProcessRx();
-      pwml = hovercar_pwml;
-      pwmr = hovercar_pwmr;
+      pwml = input1[inIdx].cmd;
+      pwmr = input2[inIdx].cmd;
 #endif
 
 #endif

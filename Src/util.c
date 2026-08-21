@@ -94,7 +94,7 @@ uint8_t inIdx_prev = 0;
 #if defined(PRI_INPUT1) && defined(PRI_INPUT2) && defined(AUX_INPUT1) && defined(AUX_INPUT2)
 InputStruct input1[INPUTS_NR] = {{0, 0, 0, PRI_INPUT1}, {0, 0, 0, AUX_INPUT1}};
 InputStruct input2[INPUTS_NR] = {{0, 0, 0, PRI_INPUT2}, {0, 0, 0, AUX_INPUT2}};
-#elif !defined(VARIANT_HOVERCAR4WD_SLAVE)
+#else
 InputStruct input1[INPUTS_NR] = {{0, 0, 0, PRI_INPUT1}};
 InputStruct input2[INPUTS_NR] = {{0, 0, 0, PRI_INPUT2}};
 #endif
@@ -138,11 +138,13 @@ static uint8_t inp_cal_valid = 0;
 static uint16_t timeoutCntADC = ADC_PROTECT_TIMEOUT; // Timeout counter for ADC Protection
 #endif
 
-#if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2)
+#if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2) || \
+    defined(HOVERCAR_SLAVE_USART2)
 static uint8_t rx_buffer_L[SERIAL_BUFFER_SIZE]; // USART Rx DMA circular buffer
 static uint32_t rx_buffer_L_len = ARRAY_LEN(rx_buffer_L);
 #endif
-#if defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2)
+#if defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2) || \
+    defined(HOVERCAR_SLAVE_USART2)
 static uint16_t timeoutCntSerial_L = SERIAL_TIMEOUT; // Timeout counter for Rx Serial command
 static uint8_t timeoutFlgSerial_L = 0;               // Timeout Flag for Rx Serial command: 0 = OK, 1 = Problem detected (line disconnected or wrong Rx data)
 #endif
@@ -152,11 +154,13 @@ SerialSideboard Sideboard_L_raw;
 static uint32_t Sideboard_L_len = sizeof(Sideboard_L);
 #endif
 
-#if defined(DEBUG_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3)
+#if defined(DEBUG_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3) || \
+    defined(HOVERCAR_SLAVE_USART3)
 static uint8_t rx_buffer_R[SERIAL_BUFFER_SIZE]; // USART Rx DMA circular buffer
 static uint32_t rx_buffer_R_len = ARRAY_LEN(rx_buffer_R);
 #endif
-#if defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3)
+#if defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3) || \
+    defined(HOVERCAR_SLAVE_USART3)
 static uint16_t timeoutCntSerial_R = SERIAL_TIMEOUT; // Timeout counter for Rx Serial command
 static uint8_t timeoutFlgSerial_R = 0;               // Timeout Flag for Rx Serial command: 0 = OK, 1 = Problem detected (line disconnected or wrong Rx data)
 #endif
@@ -164,6 +168,12 @@ static uint8_t timeoutFlgSerial_R = 0;               // Timeout Flag for Rx Seri
 SerialSideboard Sideboard_R;
 SerialSideboard Sideboard_R_raw;
 static uint32_t Sideboard_R_len = sizeof(Sideboard_R);
+#endif
+
+#if defined(HOVERCAR_SLAVE_USART2) || defined(HOVERCAR_SLAVE_USART3)
+static SerialHovercar4WDSlave hovercar4wdSlave;
+static SerialHovercar4WDSlave hovercar4wdSlave_raw;
+static uint32_t hovercar4wdSlave_len = sizeof(hovercar4wdSlave);
 #endif
 
 #if defined(CONTROL_SERIAL_USART2)
@@ -298,17 +308,15 @@ void Input_Init(void)
     defined(HOVERCAR_MASTER) || defined(HOVERCAR_SLAVE_USART3)
   UART3_Init();
 #endif
-#if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2)
+#if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2) || \
+    defined(HOVERCAR_SLAVE_USART2)
   HAL_UART_Receive_DMA(&huart2, (uint8_t *)rx_buffer_L, sizeof(rx_buffer_L));
   UART_DisableRxErrors(&huart2);
 #endif
-#if defined(DEBUG_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3)
+#if defined(DEBUG_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3) || \
+    defined(HOVERCAR_SLAVE_USART3)
   HAL_UART_Receive_DMA(&huart3, (uint8_t *)rx_buffer_R, sizeof(rx_buffer_R));
   UART_DisableRxErrors(&huart3);
-#endif
-
-#if defined(HOVERCAR_SLAVE_USART2) || defined(HOVERCAR_SLAVE_USART3)
-  Hovercar_CommInit();
 #endif
 
 #if !defined(VARIANT_HOVERBOARD) && !defined(VARIANT_TRANSPOTTER) && !defined(VARIANT_HOVERCAR4WD_SLAVE)
@@ -1013,6 +1021,26 @@ void readInputRaw(void)
   }
 #endif
 
+#if defined(HOVERCAR_SLAVE_USART2) || defined(HOVERCAR_SLAVE_USART3)
+
+  if (inIdx == 0)
+  {
+    input1[inIdx].raw = hovercar4wdSlave.pwml;
+    input2[inIdx].raw = hovercar4wdSlave.pwmr;
+  }
+
+#endif
+
+#if defined(HOVERCAR_SLAVE_USART3)
+
+  if (inIdx == HOVERCAR_SLAVE_USART3)
+  {
+    input1[inIdx].raw = hovercar4wdSlave.pwml;
+    input2[inIdx].raw = hovercar4wdSlave.pwmr;
+  }
+
+#endif
+
 #if defined(CONTROL_PPM_LEFT)
   if (inIdx == CONTROL_PPM_LEFT)
   {
@@ -1085,7 +1113,8 @@ void handleTimeout(void)
   }
 #endif
 
-#if defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2)
+#if defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2) || \
+    defined(HOVERCAR_SLAVE_USART2)
   if (timeoutCntSerial_L++ >= SERIAL_TIMEOUT)
   {                                      // Timeout qualification
     timeoutFlgSerial_L = 1;              // Timeout detected
@@ -1114,7 +1143,8 @@ void handleTimeout(void)
 #endif
 #endif
 
-#if defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3)
+#if defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3) || \
+    defined(HOVERCAR_SLAVE_USART3)
   if (timeoutCntSerial_R++ >= SERIAL_TIMEOUT)
   {                                      // Timeout qualification
     timeoutFlgSerial_R = 1;              // Timeout detected
@@ -1144,6 +1174,10 @@ void handleTimeout(void)
 #endif
 
 #if defined(SIDEBOARD_SERIAL_USART2) && defined(SIDEBOARD_SERIAL_USART3)
+  timeoutFlgSerial = timeoutFlgSerial_L || timeoutFlgSerial_R;
+#endif
+
+#if defined(HOVERCAR_SLAVE_USART2) && defined(HOVERCAR_SLAVE_USART3)
   timeoutFlgSerial = timeoutFlgSerial_L || timeoutFlgSerial_R;
 #endif
 
@@ -1241,7 +1275,7 @@ void readCommand(void)
  */
 void usart2_rx_check(void)
 {
-#if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2)
+#if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2) || defined(HOVERCAR_SLAVE_USART2)
   static uint32_t old_pos;
   uint32_t pos;
   pos = rx_buffer_L_len - __HAL_DMA_GET_COUNTER(huart2.hdmarx); // Calculate current position in buffer
@@ -1285,6 +1319,38 @@ void usart2_rx_check(void)
   }
 #endif // CONTROL_SERIAL_USART2
 
+#ifdef HOVERCAR_SLAVE_USART2
+
+  uint8_t *ptr;
+  if (pos != old_pos)
+  {
+    ptr = (uint8_t *)&hovercar4wdSlave_raw;
+    if (pos > old_pos && (pos - old_pos) == hovercar4wdSlave_len)
+    {
+      /*
+       * Complete frame is contiguous in the DMA buffer.
+       */
+      memcpy(ptr, &rx_buffer_L[old_pos], hovercar4wdSlave_len);
+      usart_process_hovercar4wd_slave(&hovercar4wdSlave_raw, &hovercar4wdSlave, 2);
+    }
+    else if ((rx_buffer_L_len - old_pos + pos) == hovercar4wdSlave_len)
+    {
+      /*
+       * Complete frame wraps around the DMA buffer.
+       */
+      memcpy(ptr, &rx_buffer_L[old_pos], rx_buffer_L_len - old_pos);
+      if (pos > 0)
+      {
+        ptr += rx_buffer_L_len - old_pos;
+        memcpy(ptr, &rx_buffer_L[0], pos);
+      }
+
+      usart_process_hovercar4wd_slave(&hovercar4wdSlave_raw, &hovercar4wdSlave, 2);
+    }
+  }
+
+#endif // HOVERCAR_SLAVE_USART2
+
 #ifdef SIDEBOARD_SERIAL_USART2
   uint8_t *ptr;
   if (pos != old_pos)
@@ -1308,7 +1374,7 @@ void usart2_rx_check(void)
   }
 #endif // SIDEBOARD_SERIAL_USART2
 
-#if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2)
+#if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2) || defined(HOVERCAR_SLAVE_USART2)
   old_pos = pos; // Update old position
   if (old_pos == rx_buffer_L_len)
   { // Check and manually update if we reached end of buffer
@@ -1366,6 +1432,38 @@ void usart3_rx_check(void)
     }
   }
 #endif // CONTROL_SERIAL_USART3
+
+#ifdef HOVERCAR_SLAVE_USART3
+
+  uint8_t *ptr;
+  if (pos != old_pos)
+  {
+    ptr = (uint8_t *)&hovercar4wdSlave_raw;
+    if (pos > old_pos && (pos - old_pos) == hovercar4wdSlave_len)
+    {
+      /*
+       * Complete frame is contiguous in the DMA buffer.
+       */
+      memcpy(ptr, &rx_buffer_R[old_pos], hovercar4wdSlave_len);
+      usart_process_hovercar4wd_slave(&hovercar4wdSlave_raw, &hovercar4wdSlave, 2);
+    }
+    else if ((rx_buffer_R_len - old_pos + pos) == hovercar4wdSlave_len)
+    {
+      /*
+       * Complete frame wraps around the DMA buffer.
+       */
+      memcpy(ptr, &rx_buffer_R[old_pos], rx_buffer_R_len - old_pos);
+      if (pos > 0)
+      {
+        ptr += rx_buffer_R_len - old_pos;
+        memcpy(ptr, &rx_buffer_R[0], pos);
+      }
+
+      usart_process_hovercar4wd_slave(&hovercar4wdSlave_raw, &hovercar4wdSlave, 2);
+    }
+  }
+
+#endif // HOVERCAR_SLAVE_USART2
 
 #ifdef SIDEBOARD_SERIAL_USART3
   uint8_t *ptr;
@@ -1541,6 +1639,51 @@ void usart_process_sideboard(SerialSideboard *Sideboard_in, SerialSideboard *Sid
     }
   }
 }
+#endif
+
+/*
+ * Process Hovercar4WD slave  Rx data
+ */
+#if defined(HOVERCAR_SLAVE_USART2) || defined(HOVERCAR_SLAVE_USART3)
+
+void usart_process_hovercar4wd_slave(
+    SerialHovercar4WDSlave *raw,
+    SerialHovercar4WDSlave *processed,
+    uint8_t usart)
+{
+  uint16_t checksum;
+
+  if (raw->start != HOVERCAR_FRAME_START)
+  {
+    return;
+  }
+
+  checksum = raw->start ^ raw->pwml ^ raw->pwmr;
+
+  if (raw->checksum != checksum)
+  {
+    return;
+  }
+
+  processed->start = raw->start;
+  processed->pwml = CLAMP(raw->pwml, -1000, 1000);
+  processed->pwmr = CLAMP(raw->pwmr, -1000, 1000);
+  processed->checksum = raw->checksum;
+
+/*
+ * Valid command received.
+ * Reset the existing serial timeout.
+ */
+#ifdef HOVERCAR_SLAVE_USART2
+  timeoutCntSerial_L = 0;
+  timeoutFlgSerial_L = 0;
+#endif
+#ifdef HOVERCAR_SLAVE_USART3
+  timeoutCntSerial_R = 0;
+  timeoutFlgSerial_R = 0;
+#endif
+}
+
 #endif
 
 /* =========================== Sideboard Functions =========================== */

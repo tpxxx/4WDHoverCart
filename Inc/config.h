@@ -269,6 +269,8 @@
 // receives pwml,pwmr on USART2 or USART3, no own logic
 #ifdef VARIANT_HOVERCAR4WD_SLAVE
 #define HOVERCAR_SLAVE
+#define PRI_INPUT1 3, -1000, 0, 1000, 0
+#define PRI_INPUT2 3, -1000, 0, 1000, 0
 #define HOVERCAR_SLAVE_USART2
 // #define HOVERCAR_SLAVE_USART3
 #define FLASH_WRITE_KEY 0x1050

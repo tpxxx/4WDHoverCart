@@ -22,6 +22,7 @@
 #define UTIL_H
 
 #include "config.h"
+#include "hovercar_comms.h"
 #include <stdint.h>
 
 // Rx Structures USART
@@ -56,16 +57,6 @@ typedef struct
   uint16_t sensors; // RC Switches and Optical sideboard sensors
   uint16_t checksum;
 } SerialSideboard;
-#endif
-
-#if defined(HOVERCAR_SLAVE_USART2) || defined(HOVERCAR_SLAVE_USART3)
-typedef struct
-{
-  uint16_t start;
-  int16_t pwml;
-  int16_t pwmr;
-  uint16_t checksum;
-} SerialHovercar4WDSlave;
 #endif
 
 // Input Structure
@@ -116,6 +107,11 @@ void usart_process_command(SerialCommand *command_in, SerialCommand *command_out
 #endif
 #if defined(SIDEBOARD_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART3)
 void usart_process_sideboard(SerialSideboard *Sideboard_in, SerialSideboard *Sideboard_out, uint8_t usart_idx);
+#endif
+
+#if defined(HOVERCAR_SLAVE_USART2) || defined(HOVERCAR_SLAVE_USART3)
+void usart_process_hovercar4wd_slave(SerialHovercar4WDSlave *hovercarslave_command_in,
+                                     SerialHovercar4WDSlave *hovercarslave_command_out, uint8_t usart_idx);
 #endif
 
 // Sideboard functions
