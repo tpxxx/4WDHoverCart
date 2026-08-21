@@ -269,9 +269,9 @@
 // receives pwml,pwmr on USART2 or USART3, no own logic
 #ifdef VARIANT_HOVERCAR4WD_SLAVE
 #define HOVERCAR_SLAVE
-#define VARIANT_USART
 #define HOVERCAR_SLAVE_USART2
 // #define HOVERCAR_SLAVE_USART3
+#define FLASH_WRITE_KEY 0x1050
 #endif
 
 // ################################# VARIANT_ADC SETTINGS ############################
@@ -674,7 +674,8 @@
 
 // ############################### VALIDATE SETTINGS ###############################
 #if !defined(VARIANT_ADC) && !defined(VARIANT_USART) && !defined(VARIANT_NUNCHUK) && !defined(VARIANT_PPM) && !defined(VARIANT_PWM) && \
-    !defined(VARIANT_IBUS) && !defined(VARIANT_HOVERCAR) && !defined(VARIANT_HOVERBOARD) && !defined(VARIANT_TRANSPOTTER) && !defined(VARIANT_SKATEBOARD)
+    !defined(VARIANT_IBUS) && !defined(VARIANT_HOVERCAR) && !defined(VARIANT_HOVERBOARD) && !defined(VARIANT_TRANSPOTTER) &&           \
+    !defined(VARIANT_SKATEBOARD) && !defined(VARIANT_HOVERCAR4WD_SLAVE) && !defined(VARIANT_HOVERCAR4WD_MASTER)
 #error Variant not defined! Please check platformio.ini or Inc/config.h for available variants.
 #endif
 

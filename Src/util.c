@@ -30,6 +30,7 @@
 #include "BLDC_controller.h"
 #include "rtwtypes.h"
 #include "comms.h"
+#include "hovercar_comms.h"
 
 #if defined(DEBUG_I2C_LCD) || defined(SUPPORT_LCD)
 #include "hd44780.h"
@@ -93,7 +94,7 @@ uint8_t inIdx_prev = 0;
 #if defined(PRI_INPUT1) && defined(PRI_INPUT2) && defined(AUX_INPUT1) && defined(AUX_INPUT2)
 InputStruct input1[INPUTS_NR] = {{0, 0, 0, PRI_INPUT1}, {0, 0, 0, AUX_INPUT1}};
 InputStruct input2[INPUTS_NR] = {{0, 0, 0, PRI_INPUT2}, {0, 0, 0, AUX_INPUT2}};
-#else
+#elif !defined(VARIANT_HOVERCAR4WD_SLAVE)
 InputStruct input1[INPUTS_NR] = {{0, 0, 0, PRI_INPUT1}};
 InputStruct input2[INPUTS_NR] = {{0, 0, 0, PRI_INPUT2}};
 #endif
@@ -128,7 +129,7 @@ uint16_t VirtAddVarTab[NB_OF_VAR] = {1000}; // Dummy virtual address to avoid wa
 static int16_t INPUT_MAX; // [-] Input target maximum limitation
 static int16_t INPUT_MIN; // [-] Input target minimum limitation
 
-#if !defined(VARIANT_HOVERBOARD) && !defined(VARIANT_TRANSPOTTER)
+#if !defined(VARIANT_HOVERBOARD) && !defined(VARIANT_TRANSPOTTER) && !defined(VARIANT_HOVERCAR4WD_SLAVE)
 static uint8_t cur_spd_valid = 0;
 static uint8_t inp_cal_valid = 0;
 #endif
@@ -137,8 +138,7 @@ static uint8_t inp_cal_valid = 0;
 static uint16_t timeoutCntADC = ADC_PROTECT_TIMEOUT; // Timeout counter for ADC Protection
 #endif
 
-#if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2) || \
-    defined(HOVERCAR_SLAVE_USART2)
+#if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2)
 static uint8_t rx_buffer_L[SERIAL_BUFFER_SIZE]; // USART Rx DMA circular buffer
 static uint32_t rx_buffer_L_len = ARRAY_LEN(rx_buffer_L);
 #endif
@@ -152,8 +152,7 @@ SerialSideboard Sideboard_L_raw;
 static uint32_t Sideboard_L_len = sizeof(Sideboard_L);
 #endif
 
-#if defined(DEBUG_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3) || \
-    defined(HOVERCAR_SLAVE_USART3)
+#if defined(DEBUG_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3)
 static uint8_t rx_buffer_R[SERIAL_BUFFER_SIZE]; // USART Rx DMA circular buffer
 static uint32_t rx_buffer_R_len = ARRAY_LEN(rx_buffer_R);
 #endif
@@ -299,18 +298,20 @@ void Input_Init(void)
     defined(HOVERCAR_MASTER) || defined(HOVERCAR_SLAVE_USART3)
   UART3_Init();
 #endif
-#if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2) || \
-    defined(HOVERCAR_SLAVE_USART2)
+#if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2)
   HAL_UART_Receive_DMA(&huart2, (uint8_t *)rx_buffer_L, sizeof(rx_buffer_L));
   UART_DisableRxErrors(&huart2);
 #endif
-#if defined(DEBUG_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3) || \
-    defined(HOVERCAR_SLAVE_USART3)
+#if defined(DEBUG_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3)
   HAL_UART_Receive_DMA(&huart3, (uint8_t *)rx_buffer_R, sizeof(rx_buffer_R));
   UART_DisableRxErrors(&huart3);
 #endif
 
-#if !defined(VARIANT_HOVERBOARD) && !defined(VARIANT_TRANSPOTTER)
+#if defined(HOVERCAR_SLAVE_USART2) || defined(HOVERCAR_SLAVE_USART3)
+  Hovercar_CommInit();
+#endif
+
+#if !defined(VARIANT_HOVERBOARD) && !defined(VARIANT_TRANSPOTTER) && !defined(VARIANT_HOVERCAR4WD_SLAVE)
   uint16_t writeCheck, readVal;
   HAL_FLASH_Unlock();
   EE_Init(); /* EEPROM Init */
@@ -562,7 +563,7 @@ void adcCalibLim(void)
     return;
   }
 
-#if !defined(VARIANT_HOVERBOARD) && !defined(VARIANT_TRANSPOTTER)
+#if !defined(VARIANT_HOVERBOARD) && !defined(VARIANT_TRANSPOTTER) && !defined(VARIANT_HOVERCAR4WD_SLAVE)
 
 #if defined(DEBUG_SERIAL_USART2) || defined(DEBUG_SERIAL_USART3)
   printf("Input calibration started...\r\n");
@@ -685,7 +686,7 @@ void updateCurSpdLim(void)
     return;
   }
 
-#if !defined(VARIANT_HOVERBOARD) && !defined(VARIANT_TRANSPOTTER)
+#if !defined(VARIANT_HOVERBOARD) && !defined(VARIANT_TRANSPOTTER) && !defined(VARIANT_HOVERCAR4WD_SLAVE)
 
 #if defined(DEBUG_SERIAL_USART2) || defined(DEBUG_SERIAL_USART3)
   printf("Torque and Speed limits update started...\r\n");
@@ -1202,7 +1203,7 @@ void readCommand(void)
 {
   readInputRaw();
 
-#if !defined(VARIANT_HOVERBOARD) && !defined(VARIANT_TRANSPOTTER)
+#if !defined(VARIANT_HOVERBOARD) && !defined(VARIANT_TRANSPOTTER) && !defined(VARIANT_HOVERCAR4WD_SLAVE)
   calcInputCmd(&input1[inIdx], INPUT_MIN, INPUT_MAX);
 #if !defined(VARIANT_SKATEBOARD)
   calcInputCmd(&input2[inIdx], INPUT_MIN, INPUT_MAX);
@@ -1240,8 +1241,7 @@ void readCommand(void)
  */
 void usart2_rx_check(void)
 {
-#if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2) || \
-    defined(HOVERCAR_SLAVE_USART2)
+#if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2)
   static uint32_t old_pos;
   uint32_t pos;
   pos = rx_buffer_L_len - __HAL_DMA_GET_COUNTER(huart2.hdmarx); // Calculate current position in buffer
@@ -1308,7 +1308,7 @@ void usart2_rx_check(void)
   }
 #endif // SIDEBOARD_SERIAL_USART2
 
-#if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2) || defined(HOVERCAR_SLAVE_USART2)
+#if defined(DEBUG_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2)
   old_pos = pos; // Update old position
   if (old_pos == rx_buffer_L_len)
   { // Check and manually update if we reached end of buffer
@@ -1784,7 +1784,7 @@ void saveConfig()
     HAL_FLASH_Lock();
   }
 #endif
-#if !defined(VARIANT_HOVERBOARD) && !defined(VARIANT_TRANSPOTTER)
+#if !defined(VARIANT_HOVERBOARD) && !defined(VARIANT_TRANSPOTTER) && !defined(VARIANT_HOVERCAR4WD_SLAVE)
   if (inp_cal_valid || cur_spd_valid)
   {
 #if defined(DEBUG_SERIAL_USART2) || defined(DEBUG_SERIAL_USART3)

@@ -99,6 +99,10 @@ extern volatile uint16_t pwm_captured_ch1_value;
 extern volatile uint16_t pwm_captured_ch2_value;
 #endif
 
+#if defined(VARIANT_HOVERCAR4WD_SLAVE)
+extern volatile int16_t hovercar_pwml;
+extern volatile int16_t hovercar_pwmr;
+#endif
 //------------------------------------------------------------------------
 // Global variables set here in main.c
 //------------------------------------------------------------------------
@@ -278,7 +282,7 @@ int main(void)
       calcAvgSpeed(); // Calculate average measured speed: speedAvg, speedAvgAbs
 
 #ifndef VARIANT_TRANSPOTTER
-                      // ####### MOTOR ENABLING: Only if the initial input is very small (for SAFETY) #######
+      // ####### MOTOR ENABLING: Only if the initial input is very small (for SAFETY) #######
       if (enable == 0 && !rtY_Left.z_errCode && !rtY_Right.z_errCode &&
           ABS(input1[inIdx].cmd) < 50 && ABS(input2[inIdx].cmd) < 50)
       {
@@ -405,6 +409,12 @@ int main(void)
 // send final motor commands to slave controller
 #if defined(HOVERCAR_MASTER) && !defined(DEBUG_SERIAL_USART3)
       Hovercar_SendMotorCommand();
+#endif
+
+#ifdef VARIANT_HOVERCAR4WD_SLAVE
+      Hovercar_ProcessRx();
+      pwml = hovercar_pwml;
+      pwmr = hovercar_pwmr;
 #endif
 
 #endif

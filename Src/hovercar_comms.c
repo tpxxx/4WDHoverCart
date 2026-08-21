@@ -13,8 +13,8 @@
 
 #if defined(HOVERCAR_MASTER) || defined(HOVERCAR_SLAVE_USART2) || defined(HOVERCAR_SLAVE_USART3)
 static MotorCommand motorCommand;
-extern volatile int pwml;
-extern volatile int pwmr;
+volatile int16_t hovercar_pwml = 0;
+volatile int16_t hovercar_pwmr = 0;
 #endif
 
 #if defined(HOVERCAR_SLAVE_USART2) || defined(HOVERCAR_SLAVE_USART3)
@@ -28,8 +28,8 @@ static uint32_t hovercar_rx_old_pos = 0;
 static uint8_t hovercar_frame_buffer[sizeof(MotorCommand)];
 static uint8_t hovercar_frame_pos = 0;
 
-static uint16_t hovercar_timeout_cnt = 0;
-static uint8_t hovercar_timeout_flag = 0;
+static uint16_t hovercar_last_command_time = 0;
+static uint8_t hovercar_command_received = 0;
 
 #endif
 
@@ -86,11 +86,14 @@ static void Hovercar_ProcessMotorCommand()
         return;
     }
 
-    pwml = CLAMP(motorCommand.pwml, -1000, 1000);
-    pwmr = CLAMP(motorCommand.pwmr, -1000, 1000);
+    hovercar_pwml = CLAMP(motorCommand.pwml, -1000, 1000);
+    hovercar_pwmr = CLAMP(motorCommand.pwmr, -1000, 1000);
 
-    hovercar_timeout_cnt = 0;
-    hovercar_timeout_flag = 0;
+    /*
+     * Valid command received.
+     */
+    hovercar_last_command_time = HAL_GetTick();
+    hovercar_command_received = 1;
 }
 
 /*
@@ -188,6 +191,14 @@ void Hovercar_CommInit(void)
 
 void Hovercar_ProcessRx(void)
 {
+
+    if (hovercar_command_received &&
+        (HAL_GetTick() - hovercar_last_command_time) > 500)
+    {
+        hovercar_pwml = 0;
+        hovercar_pwmr = 0;
+    }
+
     uint32_t pos =
         hovercar_rx_buffer_len -
         __HAL_DMA_GET_COUNTER(HOVERCAR_UART.hdmarx);

@@ -58,6 +58,16 @@ typedef struct
 } SerialSideboard;
 #endif
 
+#if defined(HOVERCAR_SLAVE_USART2) || defined(HOVERCAR_SLAVE_USART3)
+typedef struct
+{
+  uint16_t start;
+  int16_t pwml;
+  int16_t pwmr;
+  uint16_t checksum;
+} SerialHovercar4WDSlave;
+#endif
+
 // Input Structure
 typedef struct
 {
